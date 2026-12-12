@@ -1,0 +1,41 @@
+{
+  "name": "rapid-dispatch-api",
+  "version": "1.0.0",
+  "description": "RapidDispatch API: ambulance booking and dispatch",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "consumer": "tsx --env-file-if-exists=.env src/consumer.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "start:consumer": "node dist/consumer.js",
+    "typecheck": "tsc --noEmit",
+    "migrate": "node-pg-migrate -m migrations --migration-file-language sql",
+    "seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1189.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "node-pg-migrate": "^9.0.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "license": "ISC"
+}
