@@ -3,8 +3,14 @@ import { sampleEvent } from '../test/fixtures.js';
 import { InMemoryQueue } from './memory.js';
 
 describe('InMemoryQueue', () => {
-  it('records every published event', async () => {
-    const queue = new InMemoryQueue();
+  it('records published events only when asked to (tests), so a long-running server does not grow', async () => {
+    const quiet = new InMemoryQueue();
+    await quiet.publish(sampleEvent());
+    expect(quiet.published).toEqual([]);
+  });
+
+  it('records every published event when record is on', async () => {
+    const queue = new InMemoryQueue({ record: true });
     await queue.publish(sampleEvent({ id: '1' }));
     await queue.publish(sampleEvent({ id: '2' }));
     expect(queue.published.map((e) => e.id)).toEqual(['1', '2']);
@@ -35,7 +41,7 @@ describe('InMemoryQueue', () => {
   });
 
   it('stops delivering after stop()', async () => {
-    const queue = new InMemoryQueue();
+    const queue = new InMemoryQueue({ record: true });
     const handler = vi.fn(async () => {});
     queue.start(handler);
     await queue.stop();

@@ -26,7 +26,7 @@ const NO_AMBULANCE = 'No ambulance is available';
  * After the commit (never inside the transaction) it publishes booking.assigned.
  */
 export async function assignAmbulance(bookingId: string, events: BookingEvents): Promise<Booking> {
-  await withTransaction(async (client) => {
+  const assigned = await withTransaction(async (client): Promise<Booking> => {
     const locked = await client.query<{
       status: BookingStatus;
       priority: Priority;
@@ -78,14 +78,15 @@ export async function assignAmbulance(bookingId: string, events: BookingEvents):
         `INSERT INTO booking_status_history (booking_id, from_status, to_status) VALUES ($1, 'requested', 'assigned')`,
         [bookingId],
       );
-      return;
+      // Read the result inside the transaction, so the response and the event describe exactly this
+      // assignment, even if another dispatcher changes the booking right after we commit.
+      const result = await findBooking(bookingId, client);
+      if (!result) throw new Error(`Booking ${bookingId} vanished during assignment`);
+      return result;
     }
 
     throw new HttpError(409, NO_AMBULANCE);
   });
-
-  const assigned = await findBooking(bookingId);
-  if (!assigned) throw new Error(`Booking ${bookingId} vanished after assignment`);
 
   await events.emit('booking.assigned', assigned);
   return assigned;

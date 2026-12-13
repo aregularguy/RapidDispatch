@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 /** Where the RapidDispatch API runs. The browser calls /api/*, and Next.js forwards it here. */
-const API_URL = process.env.API_URL ?? "http://localhost:4000";
+// Trailing slashes are stripped: "https://api.example.com/" would otherwise produce "//bookings".
+const API_URL = (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   // Self-contained server for the Docker image (next.config, incl. the API_URL rewrite, is baked in at build).

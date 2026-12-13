@@ -14,12 +14,16 @@ export const HYDERABAD_BOUNDS = { minLat: 17.2, maxLat: 17.7, minLng: 78.2, maxL
 
 const OUTSIDE_CITY = 'Pickup must be inside Hyderabad';
 
+/** No line breaks or other control characters: these values end up in SMS text and logs. */
+const NO_CONTROL_CHARS = /^[^\p{Cc}]*$/u;
+
 const createBookingBody = z.object({
   patientName: z
     .string({ error: 'Patient name is required' })
     .trim()
     .min(1, 'Patient name is required')
-    .max(100, 'Patient name is too long'),
+    .max(100, 'Patient name is too long')
+    .regex(NO_CONTROL_CHARS, 'Patient name cannot contain line breaks or control characters'),
   // Accepts "9876543210", "+91 98765 43210" or "98765-43210"; stores the 10 digits.
   phone: z
     .string({ error: 'Phone number is required' })
@@ -43,16 +47,21 @@ const createBookingBody = z.object({
     .string({ error: 'Destination hospital is required' })
     .trim()
     .min(1, 'Destination hospital is required')
-    .max(120, 'Destination hospital name is too long'),
+    .max(120, 'Destination hospital name is too long')
+    .regex(NO_CONTROL_CHARS, 'Destination hospital cannot contain line breaks or control characters'),
   priority: z.enum(PRIORITIES, { error: 'Priority must be critical, urgent or normal' }),
 });
 
 const listBookingsQuery = z.object({
-  // Comma-separated, e.g. ?status=requested,assigned
+  // A comma-separated list (?status=requested,assigned), repeated parameters (?status=a&status=b), or both.
   status: z
-    .string()
+    .union([z.string(), z.array(z.string())], { error: 'Status must be a comma-separated list of statuses' })
     .optional()
-    .transform((v) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined))
+    .transform((v) => {
+      const parts = (Array.isArray(v) ? v : v ? [v] : []).flatMap((s) => s.split(',')).map((s) => s.trim());
+      const list = parts.filter(Boolean);
+      return list.length > 0 ? list : undefined;
+    })
     .pipe(z.array(z.enum(BOOKING_STATUSES)).optional()),
   priority: z.enum(PRIORITIES).optional(),
   page: z.coerce.number().int().min(1).default(1),

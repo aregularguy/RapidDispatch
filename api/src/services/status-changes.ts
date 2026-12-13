@@ -18,7 +18,7 @@ export async function changeBookingStatus(
   to: BookingStatus,
   events: BookingEvents,
 ): Promise<Booking> {
-  await withTransaction(async (client) => {
+  const updated = await withTransaction(async (client): Promise<Booking> => {
     const locked = await client.query<{
       status: BookingStatus;
       ambulance_id: string | null;
@@ -58,10 +58,13 @@ export async function changeBookingStatus(
         booking.ambulance_id,
       ]);
     }
+
+    // Read inside the transaction so the response and the event describe exactly this change.
+    const result = await findBooking(bookingId, client);
+    if (!result) throw new Error(`Booking ${bookingId} vanished during a status change`);
+    return result;
   });
 
-  const updated = await findBooking(bookingId);
-  if (!updated) throw new Error(`Booking ${bookingId} vanished after a status change`);
 
   if (to === 'completed') await events.emit('booking.completed', updated);
   return updated;

@@ -2,10 +2,12 @@ import {
   CreateQueueCommand,
   DeleteMessageCommand,
   GetQueueAttributesCommand,
+  GetQueueUrlCommand,
   ReceiveMessageCommand,
   SendMessageCommand,
 } from '@aws-sdk/client-sqs';
 import type { SQSClient } from '@aws-sdk/client-sqs';
+import { parseBookingEvent } from './parse.js';
 import type { BookingEvent, EventConsumer, EventHandler, EventPublisher } from './types.js';
 
 /** After this many failed deliveries a message moves to the dead-letter queue instead of retrying forever. */
@@ -23,16 +25,29 @@ export async function ensureQueue(client: SQSClient, queueName: string): Promise
   const dlqArn = dlqAttrs.Attributes?.QueueArn;
   if (!dlqArn) throw new Error(`Could not read the ARN of ${queueName}-dlq`);
 
-  const main = await client.send(
-    new CreateQueueCommand({
-      QueueName: queueName,
-      Attributes: {
-        RedrivePolicy: JSON.stringify({ deadLetterTargetArn: dlqArn, maxReceiveCount: String(MAX_RECEIVES) }),
-      },
-    }),
-  );
-  if (!main.QueueUrl) throw new Error(`Could not create queue ${queueName}`);
-  return main.QueueUrl;
+  try {
+    const main = await client.send(
+      new CreateQueueCommand({
+        QueueName: queueName,
+        Attributes: {
+          RedrivePolicy: JSON.stringify({ deadLetterTargetArn: dlqArn, maxReceiveCount: String(MAX_RECEIVES) }),
+        },
+      }),
+    );
+    if (main.QueueUrl) return main.QueueUrl;
+  } catch (err) {
+    // SQS refuses CreateQueue when the queue exists with different attributes (e.g. created by hand, or
+    // before the retry limit changed). The queue is still usable, so use it rather than failing to start.
+    if (!isQueueAlreadyExists(err)) throw err;
+    console.warn(`Queue ${queueName} already exists with different settings; using it as it is.`);
+  }
+  const existing = await client.send(new GetQueueUrlCommand({ QueueName: queueName }));
+  if (!existing.QueueUrl) throw new Error(`Could not find or create queue ${queueName}`);
+  return existing.QueueUrl;
+}
+
+function isQueueAlreadyExists(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'QueueAlreadyExists' || err.name === 'QueueNameExists');
 }
 
 export class SqsPublisher implements EventPublisher {
@@ -99,7 +114,7 @@ export class SqsConsumer implements EventConsumer {
 
         for (const message of result.Messages ?? []) {
           try {
-            const event = JSON.parse(message.Body ?? '') as BookingEvent;
+            const event = parseBookingEvent(message.Body); // throws on a malformed message
             await handler(event);
             await this.client.send(
               new DeleteMessageCommand({ QueueUrl: this.queueUrl, ReceiptHandle: message.ReceiptHandle }),

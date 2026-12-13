@@ -6,13 +6,14 @@ import type { BookingEvent, EventConsumer, EventHandler, EventPublisher } from '
  * It is not durable: events are lost if the process stops. That is the trade-off for not running SQS.
  */
 export class InMemoryQueue implements EventPublisher, EventConsumer {
+  /** Every published event, kept only when `record` is on (tests). Off by default so a server doesn't grow. */
   readonly published: BookingEvent[] = [];
   private handler: EventHandler | null = null;
 
-  constructor(private readonly options: { onError?: (err: unknown) => void } = {}) {}
+  constructor(private readonly options: { record?: boolean; onError?: (err: unknown) => void } = {}) {}
 
   async publish(event: BookingEvent): Promise<void> {
-    this.published.push(event);
+    if (this.options.record) this.published.push(event);
     const handler = this.handler;
     if (!handler) return;
 

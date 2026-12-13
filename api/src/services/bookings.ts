@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { pool } from '../db/pool.js';
 import { withTransaction } from '../db/tx.js';
 import { HttpError } from '../http/errors.js';
@@ -134,30 +135,37 @@ export async function listBookings(filters: BookingFilters): Promise<Page<Bookin
   }
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
 
-  const countResult = await pool.query<{ total: string }>(
-    `SELECT count(*) AS total FROM bookings b ${whereSql}`,
-    params,
-  );
+  // Count and page in one read-only REPEATABLE READ transaction, so both see the same snapshot and
+  // "total" always agrees with the rows, even while dispatchers are changing bookings.
+  return withTransaction(async (client) => {
+    await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
 
-  params.push(filters.limit, (filters.page - 1) * filters.limit);
-  const rows = await pool.query<BookingRow>(
-    `${BOOKING_SELECT}
-     ${whereSql}
-     ORDER BY b.priority, b.created_at, b.id
-     LIMIT $${params.length - 1} OFFSET $${params.length}`,
-    params,
-  );
+    const countResult = await client.query<{ total: string }>(
+      `SELECT count(*) AS total FROM bookings b ${whereSql}`,
+      params,
+    );
+    const rows = await client.query<BookingRow>(
+      `${BOOKING_SELECT}
+       ${whereSql}
+       ORDER BY b.priority, b.created_at, b.id
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, filters.limit, (filters.page - 1) * filters.limit],
+    );
 
-  return {
-    data: rows.rows.map(toBooking),
-    page: filters.page,
-    limit: filters.limit,
-    total: Number(countResult.rows[0]?.total ?? 0),
-  };
+    return {
+      data: rows.rows.map(toBooking),
+      page: filters.page,
+      limit: filters.limit,
+      total: Number(countResult.rows[0]?.total ?? 0),
+    };
+  });
 }
 
-export async function findBooking(id: string): Promise<Booking | null> {
-  const result = await pool.query<BookingRow>(`${BOOKING_SELECT} WHERE b.id = $1`, [id]);
+/** Anything that can run a query: the pool, or a transaction's client to read inside that transaction. */
+export type Queryable = Pick<PoolClient, 'query'>;
+
+export async function findBooking(id: string, db: Queryable = pool): Promise<Booking | null> {
+  const result = await db.query<BookingRow>(`${BOOKING_SELECT} WHERE b.id = $1`, [id]);
   const row = result.rows[0];
   return row ? toBooking(row) : null;
 }

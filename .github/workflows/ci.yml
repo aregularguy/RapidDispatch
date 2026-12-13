@@ -68,7 +68,8 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npx tsc --noEmit
+      - name: Typecheck (next typegen first, so LayoutProps and route types exist on a clean checkout)
+        run: npm run typecheck
       - run: npm run lint
       - run: npm run build
 
@@ -79,7 +80,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: docker compose up --build
-        run: docker compose up -d --build --wait
+        run: docker compose up -d --build
+      # Poll instead of --wait: the one-shot migrate container exits by design, which some Compose
+      # versions report as a --wait failure.
+      - name: Wait for the web page and API
+        run: |
+          for i in $(seq 1 90); do
+            curl -fs http://localhost:3000/api/health > /dev/null && curl -fs http://localhost:3000 > /dev/null && exit 0
+            sleep 2
+          done
+          docker compose ps
+          exit 1
       - name: Create, assign and complete a booking through the web proxy
         run: |
           set -e

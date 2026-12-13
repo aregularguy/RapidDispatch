@@ -9,7 +9,17 @@ export function FleetSummary() {
   const bookings = useActiveBookings();
   const now = useNow(1000);
 
-  if (!ambulances.data) return <p className="text-sm text-gray-500" aria-busy="true">Loading fleet…</p>;
+  if (!ambulances.data) {
+    return ambulances.isError ? (
+      <p role="alert" className="rounded bg-red-50 px-2 py-1 text-sm text-red-700">
+        Fleet status unavailable: {ambulances.error.message}
+      </p>
+    ) : (
+      <p className="text-sm text-gray-500" aria-busy="true">
+        Loading fleet…
+      </p>
+    );
+  }
 
   const free = ambulances.data.filter((a) => a.status === "available").length;
   const seconds = bookings.dataUpdatedAt && now !== null ? Math.max(0, Math.round((now - bookings.dataUpdatedAt) / 1000)) : null;

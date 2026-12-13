@@ -3,15 +3,16 @@
  * Run with `npm run test:sqs`; `npm test` leaves it out.
  */
 import { randomUUID } from 'node:crypto';
-import { DeleteQueueCommand, GetQueueAttributesCommand, SQSClient } from '@aws-sdk/client-sqs';
+import { CreateQueueCommand, DeleteQueueCommand, GetQueueAttributesCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { TEST_SQS_ENDPOINT } from '../test/env.js';
 import { sampleEvent } from '../test/fixtures.js';
 import { SqsConsumer, SqsPublisher, ensureQueue } from './sqs.js';
 import type { BookingEvent } from './types.js';
 
 const client = new SQSClient({
   region: 'ap-south-1',
-  endpoint: process.env.SQS_ENDPOINT ?? 'http://localhost:4566',
+  endpoint: TEST_SQS_ENDPOINT,
   credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
 });
 
@@ -48,6 +49,14 @@ describe('SQS publisher and consumer', () => {
     const second = await ensureQueue(client, name);
     createdQueues.push(first);
     expect(second).toBe(first);
+  });
+
+  it('reuses a queue that already exists with different settings instead of failing', async () => {
+    const name = `test-${randomUUID().slice(0, 8)}`;
+    const existing = await client.send(new CreateQueueCommand({ QueueName: name })); // no redrive policy
+    createdQueues.push(existing.QueueUrl!);
+
+    await expect(ensureQueue(client, name)).resolves.toBe(existing.QueueUrl);
   });
 
   it('delivers a published event to the consumer and deletes it afterwards', async () => {

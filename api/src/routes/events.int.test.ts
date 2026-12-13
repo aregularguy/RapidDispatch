@@ -10,7 +10,7 @@ let app: ReturnType<typeof createApp>;
 
 beforeEach(async () => {
   await resetDb();
-  queue = new InMemoryQueue();
+  queue = new InMemoryQueue({ record: true });
   app = createApp({ publisher: queue });
 });
 afterAll(closeDb);

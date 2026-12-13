@@ -16,7 +16,7 @@ db/        pool, withTransaction, seed.
 - Routes stay thin. If a route needs an `if` about business rules, that logic belongs in a service or
   in `domain/`.
 - Throw `HttpError(status, message, details?)` from services; the error middleware formats it.
-- `config.ts` is the only place that reads `process.env`.
+- Application code reads `process.env` only in `config.ts`; test code reads it only in `src/test/env.ts`.
 
 ## SQL and transactions
 

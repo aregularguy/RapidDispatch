@@ -17,10 +17,19 @@ export async function createQueue(config: Config): Promise<Queue> {
     return { driver: 'memory', publisher: queue, consumer: queue };
   }
 
-  const client = new SQSClient({
+  const base = {
     region: config.AWS_REGION,
     ...(config.SQS_ENDPOINT ? { endpoint: config.SQS_ENDPOINT } : {}),
-  });
-  const queueUrl = await ensureQueue(client, config.SQS_QUEUE_NAME);
-  return { driver: 'sqs', publisher: new SqsPublisher(client, queueUrl), consumer: new SqsConsumer(client, queueUrl) };
+  };
+  // Publishing happens inside an HTTP request, so it gets short timeouts. The consumer long-polls
+  // for up to 20 s, so its socket timeout must be longer than that.
+  const publishClient = new SQSClient({ ...base, requestHandler: { connectionTimeout: 2000, requestTimeout: 5000 } });
+  const consumeClient = new SQSClient({ ...base, requestHandler: { connectionTimeout: 2000, requestTimeout: 30_000 } });
+
+  const queueUrl = await ensureQueue(publishClient, config.SQS_QUEUE_NAME);
+  return {
+    driver: 'sqs',
+    publisher: new SqsPublisher(publishClient, queueUrl),
+    consumer: new SqsConsumer(consumeClient, queueUrl),
+  };
 }

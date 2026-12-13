@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiError, createBooking } from "@/lib/api";
 import { PRIORITY_STYLE } from "@/lib/display";
 import { HOSPITALS, LOCALITIES } from "@/lib/places";
+import { queryKeys } from "@/lib/queryKeys";
 import type { Priority } from "@/types/api";
 import { ErrorBox } from "./ErrorBox";
 
@@ -53,7 +54,7 @@ export function CreateBookingForm() {
     onSuccess: (booking) => {
       setForm(EMPTY);
       setCreatedFor(booking.patientName);
-      return queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      return queryClient.invalidateQueries({ queryKey: queryKeys.allBookings });
     },
   });
 

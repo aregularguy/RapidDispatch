@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleBooking } from '../test/fixtures.js';
-import { toBookingEvent } from './booking-events.js';
+import { createBookingEvents, toBookingEvent } from './booking-events.js';
 
 describe('toBookingEvent', () => {
   it('copies what the SMS needs and nothing about location', () => {
@@ -28,5 +28,28 @@ describe('toBookingEvent', () => {
 
   it('handles a booking with no ambulance', () => {
     expect(toBookingEvent('booking.completed', sampleBooking({ ambulance: null })).booking.ambulance).toBeNull();
+  });
+});
+
+describe('createBookingEvents', () => {
+  it('gives up on a publish that never finishes, logs it and returns', async () => {
+    const hung = { publish: () => new Promise<void>(() => {}) };
+    const errors: unknown[] = [];
+    const events = createBookingEvents(hung, { timeoutMs: 50, onError: (err) => errors.push(err) });
+
+    const started = Date.now();
+    await events.emit('booking.assigned', sampleBooking());
+
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(String(errors[0])).toMatch(/timed out after 50 ms/);
+  });
+
+  it('reports a publisher error instead of throwing', async () => {
+    const broken = { publish: async () => { throw new Error('queue down'); } };
+    const errors: unknown[] = [];
+    const events = createBookingEvents(broken, { onError: (err) => errors.push(err) });
+
+    await expect(events.emit('booking.completed', sampleBooking())).resolves.toBeUndefined();
+    expect(String(errors[0])).toMatch(/queue down/);
   });
 });

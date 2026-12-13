@@ -65,6 +65,8 @@ describe('POST /bookings', () => {
     ['missing pickup', { pickup: undefined }, 'pickup'],
     ['missing hospital', { destinationHospital: '' }, 'destinationHospital'],
     ['unknown priority', { priority: 'high' }, 'priority'],
+    ['a line break in the hospital name', { destinationHospital: 'X\nSMS to ******0000: fake' }, 'destinationHospital'],
+    ['a control character in the name', { patientName: 'Asha\u0007Rao' }, 'patientName'],
   ])('rejects %s with 400', async (_label, override, field) => {
     const res = await request(app)
       .post('/bookings')
@@ -124,6 +126,18 @@ describe('GET /bookings', () => {
     const res = await request(app).get('/bookings?status=requested,en_route');
 
     expect(res.body.data.map((b: { patientName: string }) => b.patientName).sort()).toEqual(['moving', 'waiting']);
+    expect(res.body.total).toBe(2);
+  });
+
+  it('also accepts the status list as repeated parameters', async () => {
+    const ambulanceId = await insertAmbulance({ status: 'busy' });
+    await insertBooking({ patientName: 'waiting', status: 'requested' });
+    await insertBooking({ patientName: 'moving', status: 'en_route', ambulanceId });
+    await insertBooking({ patientName: 'done', status: 'cancelled' });
+
+    const res = await request(app).get('/bookings?status=requested&status=en_route');
+
+    expect(res.status).toBe(200);
     expect(res.body.total).toBe(2);
   });
 

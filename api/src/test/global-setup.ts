@@ -1,8 +1,9 @@
 import { runner } from 'node-pg-migrate';
+import { TEST_DATABASE_URL } from './env.js';
 
 /** Runs once before the integration tests: brings the test database schema up to date. */
 export default async function setup(): Promise<void> {
-  const databaseUrl = process.env.TEST_DATABASE_URL ?? 'postgres://rapid:rapid@localhost:5433/rapid_dispatch_test';
+  const databaseUrl = TEST_DATABASE_URL;
   if (!databaseUrl.includes('_test')) {
     throw new Error(`Refusing to run integration tests against a non-test database: ${databaseUrl}`);
   }

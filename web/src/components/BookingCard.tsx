@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { assignAmbulance, changeStatus } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 import { ACTION_LABEL, AMBULANCE_TYPE_STYLE, PRIORITY_STYLE, maskPhone, timeSince } from "@/lib/display";
 import type { Booking, BookingStatus } from "@/types/api";
 import { ErrorBox } from "./ErrorBox";
@@ -21,8 +22,8 @@ export function BookingCard({ booking, now }: BookingCardProps) {
       target === "assigned" ? assignAmbulance(booking.id) : changeStatus(booking.id, target),
     onSettled: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["bookings"] }),
-        queryClient.invalidateQueries({ queryKey: ["ambulances"] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.allBookings }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.allAmbulances }),
       ]),
   });
 
