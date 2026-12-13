@@ -26,7 +26,7 @@ const TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {
 };
 
 /** Statuses during which an ambulance is committed to the booking. */
-const ACTIVE: readonly BookingStatus[] = ['assigned', 'en_route', 'at_pickup', 'to_hospital'];
+export const ACTIVE_STATUSES: readonly BookingStatus[] = ['assigned', 'en_route', 'at_pickup', 'to_hospital'];
 
 export function allowedNext(from: BookingStatus): readonly BookingStatus[] {
   return TRANSITIONS[from];
@@ -43,5 +43,5 @@ export function nextStatus(from: BookingStatus): BookingStatus | null {
 
 /** Must match the WHERE clause of the `bookings_one_active_per_ambulance` index. */
 export function isActive(status: BookingStatus): boolean {
-  return ACTIVE.includes(status);
+  return ACTIVE_STATUSES.includes(status);
 }

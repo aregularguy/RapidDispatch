@@ -1,0 +1,77 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { validate } from '../http/validate.js';
+import { BOOKING_STATUSES } from '../domain/status.js';
+import { createBooking, getBookingWithHistory, listBookings } from '../services/bookings.js';
+
+const PRIORITIES = ['critical', 'urgent', 'normal'] as const;
+
+/** Rough box around Greater Hyderabad. Pickups outside it are rejected: this service covers one city. */
+export const HYDERABAD_BOUNDS = { minLat: 17.2, maxLat: 17.7, minLng: 78.2, maxLng: 78.7 } as const;
+
+const OUTSIDE_CITY = 'Pickup must be inside Hyderabad';
+
+const createBookingBody = z.object({
+  patientName: z
+    .string({ error: 'Patient name is required' })
+    .trim()
+    .min(1, 'Patient name is required')
+    .max(100, 'Patient name is too long'),
+  // Accepts "9876543210", "+91 98765 43210" or "98765-43210"; stores the 10 digits.
+  phone: z
+    .string({ error: 'Phone number is required' })
+    .transform((s) => s.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^(\+91)?[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'))
+    .transform((s) => s.slice(-10)),
+  pickup: z.object(
+    {
+      lat: z
+        .number({ error: 'Pickup latitude must be a number' })
+        .min(HYDERABAD_BOUNDS.minLat, OUTSIDE_CITY)
+        .max(HYDERABAD_BOUNDS.maxLat, OUTSIDE_CITY),
+      lng: z
+        .number({ error: 'Pickup longitude must be a number' })
+        .min(HYDERABAD_BOUNDS.minLng, OUTSIDE_CITY)
+        .max(HYDERABAD_BOUNDS.maxLng, OUTSIDE_CITY),
+    },
+    { error: 'Pickup location is required' },
+  ),
+  destinationHospital: z
+    .string({ error: 'Destination hospital is required' })
+    .trim()
+    .min(1, 'Destination hospital is required')
+    .max(120, 'Destination hospital name is too long'),
+  priority: z.enum(PRIORITIES, { error: 'Priority must be critical, urgent or normal' }),
+});
+
+const listBookingsQuery = z.object({
+  // Comma-separated, e.g. ?status=requested,assigned
+  status: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined))
+    .pipe(z.array(z.enum(BOOKING_STATUSES)).optional()),
+  priority: z.enum(PRIORITIES).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const bookingIdParams = z.object({ id: z.uuid('Booking id must be a UUID') });
+
+export const bookingsRouter = Router();
+
+bookingsRouter.post('/', async (req, res) => {
+  const input = validate(createBookingBody, req.body);
+  const booking = await createBooking(input);
+  res.status(201).location(`/bookings/${booking.id}`).json(booking);
+});
+
+bookingsRouter.get('/', async (req, res) => {
+  const query = validate(listBookingsQuery, req.query);
+  res.json(await listBookings({ statuses: query.status, priority: query.priority, page: query.page, limit: query.limit }));
+});
+
+bookingsRouter.get('/:id', async (req, res) => {
+  const { id } = validate(bookingIdParams, req.params);
+  res.json(await getBookingWithHistory(id));
+});

@@ -18,7 +18,8 @@ Folder-specific rules: `api/AGENTS.md` (backend) and `web/AGENTS.md` (frontend).
 ## Commands
 
 - Infra, from the root: `docker compose up -d db localstack`, `docker compose ps`
-- From `api/`: `npm run dev`, `npm run consumer`, `npm run typecheck`, `npm test`,
+- From `api/`: `npm run dev`, `npm run consumer`, `npm run typecheck`, `npm test` (unit + integration;
+  integration needs the db container), `npm run test:unit`, `npm run test:int`,
   `npm run migrate up`, `npm run seed`
 - From `web/`: `npm run dev`, `npm run build`, `npx tsc --noEmit`
 
