@@ -22,7 +22,8 @@
     "test:int": "vitest run --project integration",
     "test:sqs": "vitest run --project localstack",
     "migrate:deploy": "node-pg-migrate -m migrations up",
-    "seed:deploy": "node dist/db/seed.js"
+    "seed:deploy": "node dist/db/seed.js",
+    "start:deploy": "npm run migrate:deploy && npm run seed:deploy && node dist/server.js"
   },
   "dependencies": {
     "@aws-sdk/client-sqs": "^3.1189.0",
