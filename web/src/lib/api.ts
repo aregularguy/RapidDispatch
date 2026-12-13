@@ -4,6 +4,7 @@ import type {
   ApiErrorBody,
   Booking,
   BookingStatus,
+  DailySummary,
   FieldError,
   NewBooking,
   Page,
@@ -74,4 +75,9 @@ export function assignAmbulance(bookingId: string): Promise<Booking> {
 
 export function changeStatus(bookingId: string, status: BookingStatus): Promise<Booking> {
   return request(`/bookings/${bookingId}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+}
+
+/** Today (in India) unless a YYYY-MM-DD date is given. */
+export function getDailySummary(date?: string): Promise<DailySummary> {
+  return request(date ? `/summary/daily?date=${date}` : "/summary/daily");
 }

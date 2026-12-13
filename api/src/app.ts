@@ -4,6 +4,7 @@ import { errorHandler, notFoundHandler } from './http/errors.js';
 import type { BookingEvent, EventPublisher } from './queue/types.js';
 import { ambulancesRouter } from './routes/ambulances.js';
 import { createBookingsRouter } from './routes/bookings.js';
+import { summaryRouter } from './routes/summary.js';
 
 export type AppDeps = {
   /** Where booking events go: SQS in Docker, the in-memory queue in tests and the single-process deploy. */
@@ -21,6 +22,7 @@ export function createApp(deps: AppDeps) {
 
   app.use('/bookings', createBookingsRouter(createBookingEvents(deps.publisher, deps.onPublishError)));
   app.use('/ambulances', ambulancesRouter);
+  app.use('/summary', summaryRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -53,3 +53,12 @@ export type FieldError = { field: string; message: string };
 
 /** Every API error looks like this; `details` is a field list for 400s and an object for 409s. */
 export type ApiErrorBody = { error: string; details?: unknown };
+
+export type DailySummary = {
+  date: string;
+  timezone: string;
+  totalBookings: number;
+  byStatus: Record<BookingStatus, number>;
+  averageMinutesToPickup: number | null;
+  tripsReachedPickup: number;
+};

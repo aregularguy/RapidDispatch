@@ -2,6 +2,7 @@ import { AmbulancePanel } from "@/components/AmbulancePanel";
 import { BookingBoard } from "@/components/BookingBoard";
 import { CreateBookingForm } from "@/components/CreateBookingForm";
 import { FleetSummary } from "@/components/FleetSummary";
+import { TodaySummary } from "@/components/TodaySummary";
 
 export default function DispatcherPage() {
   return (
@@ -19,6 +20,7 @@ export default function DispatcherPage() {
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-start">
         <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-6 lg:w-80 lg:shrink-0">
           <CreateBookingForm />
+          <TodaySummary />
           <AmbulancePanel />
         </aside>
         <section aria-label="Active bookings" className="min-w-0 flex-1">

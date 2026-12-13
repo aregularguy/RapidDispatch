@@ -59,6 +59,19 @@ export async function insertBooking(fixture: BookingFixture = {}): Promise<strin
   return result.rows[0]!.id;
 }
 
+/** Writes one status-history row at a chosen time (e.g. to control "minutes to pickup"). */
+export async function insertHistory(
+  bookingId: string,
+  toStatus: BookingStatus,
+  changedAt: Date,
+  fromStatus: BookingStatus | null = null,
+): Promise<void> {
+  await pool.query(
+    'INSERT INTO booking_status_history (booking_id, from_status, to_status, changed_at) VALUES ($1, $2, $3, $4)',
+    [bookingId, fromStatus, toStatus, changedAt],
+  );
+}
+
 /** Reads an ambulance straight from the database, to check what an endpoint changed. */
 export async function getAmbulanceRow(
   id: string,
