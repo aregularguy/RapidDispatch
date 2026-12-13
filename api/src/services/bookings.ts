@@ -3,6 +3,7 @@ import { withTransaction } from '../db/tx.js';
 import { HttpError } from '../http/errors.js';
 import type { AmbulanceType, Priority } from '../domain/dispatch.js';
 import type { LatLng } from '../domain/geo.js';
+import { allowedNext } from '../domain/status.js';
 import type { BookingStatus } from '../domain/status.js';
 
 // ---------- Shapes returned by the API (camelCase) ----------
@@ -15,6 +16,8 @@ export type Booking = {
   destinationHospital: string;
   priority: Priority;
   status: BookingStatus;
+  /** Statuses this booking may move to next; the UI draws its buttons from this. */
+  allowedNext: readonly BookingStatus[];
   ambulance: { id: string; vehicleNumber: string; type: AmbulanceType } | null;
   etaMinutes: number | null;
   createdAt: Date;
@@ -78,6 +81,7 @@ export function toBooking(row: BookingRow): Booking {
     destinationHospital: row.destination_hospital,
     priority: row.priority,
     status: row.status,
+    allowedNext: allowedNext(row.status),
     ambulance:
       row.ambulance_id && row.vehicle_number && row.ambulance_type
         ? { id: row.ambulance_id, vehicleNumber: row.vehicle_number, type: row.ambulance_type }

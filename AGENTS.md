@@ -45,6 +45,9 @@ Folder-specific rules: `api/AGENTS.md` (backend) and `web/AGENTS.md` (frontend).
 - Do not add an npm dependency without asking.
 - API errors are `{ "error": "<message>", "details"?: ... }`: validation 400, missing 404, bad move 409.
 - If an API response shape changes, update `web/src/types/api.ts` in the same change.
+- Every booking in the API carries `allowedNext` (from the transition table). The web draws its buttons
+  from it, so status rules exist only in `api/src/domain/status.ts`.
+- The web calls `/api/*`; `web/next.config.ts` rewrites that to `API_URL` (default `http://localhost:4000`).
 
 ## Working agreement
 

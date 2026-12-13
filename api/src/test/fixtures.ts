@@ -10,6 +10,7 @@ export function sampleBooking(overrides: Partial<Booking> = {}): Booking {
     destinationHospital: 'Hitec City General Hospital',
     priority: 'critical',
     status: 'assigned',
+    allowedNext: ['en_route', 'cancelled'],
     ambulance: { id: 'amb-1', vehicleNumber: 'TS09 EA 1101', type: 'ALS' },
     etaMinutes: 12,
     createdAt: new Date('2026-12-13T08:00:00Z'),

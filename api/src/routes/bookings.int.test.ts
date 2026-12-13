@@ -30,6 +30,7 @@ describe('POST /bookings', () => {
       destinationHospital: 'Hitec City General Hospital',
       priority: 'critical',
       status: 'requested',
+      allowedNext: ['assigned', 'cancelled'],
       ambulance: null,
       etaMinutes: null,
     });
