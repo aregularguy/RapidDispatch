@@ -59,6 +59,27 @@ export async function insertBooking(fixture: BookingFixture = {}): Promise<strin
   return result.rows[0]!.id;
 }
 
+/** Reads an ambulance straight from the database, to check what an endpoint changed. */
+export async function getAmbulanceRow(
+  id: string,
+): Promise<{ status: 'available' | 'busy'; lat: number; lng: number }> {
+  const result = await pool.query<{ status: 'available' | 'busy'; lat: number; lng: number }>(
+    'SELECT status, lat, lng FROM ambulances WHERE id = $1',
+    [id],
+  );
+  return result.rows[0]!;
+}
+
+/** Number of active bookings per ambulance. Every value must be 1. */
+export async function activeBookingsPerAmbulance(): Promise<number[]> {
+  const result = await pool.query<{ n: string }>(
+    `SELECT count(*) AS n FROM bookings
+     WHERE status IN ('assigned', 'en_route', 'at_pickup', 'to_hospital')
+     GROUP BY ambulance_id`,
+  );
+  return result.rows.map((r) => Number(r.n));
+}
+
 export async function closeDb(): Promise<void> {
   await pool.end();
 }

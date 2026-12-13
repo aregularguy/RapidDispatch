@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../http/validate.js';
 import { BOOKING_STATUSES } from '../domain/status.js';
+import { assignAmbulance } from '../services/assignments.js';
 import { createBooking, getBookingWithHistory, listBookings } from '../services/bookings.js';
+import { changeBookingStatus } from '../services/status-changes.js';
 
 const PRIORITIES = ['critical', 'urgent', 'normal'] as const;
 
@@ -58,6 +60,13 @@ const listBookingsQuery = z.object({
 
 export const bookingIdParams = z.object({ id: z.uuid('Booking id must be a UUID') });
 
+// The target is required: if two dispatchers both press "next", the second request names a status the
+// booking is already in and gets a 409, instead of silently skipping a step.
+const changeStatusBody = z.object(
+  { status: z.enum(BOOKING_STATUSES, { error: 'Status must be one of: ' + BOOKING_STATUSES.join(', ') }) },
+  { error: 'Body must be JSON like { "status": "en_route" }' },
+);
+
 export const bookingsRouter = Router();
 
 bookingsRouter.post('/', async (req, res) => {
@@ -74,4 +83,15 @@ bookingsRouter.get('/', async (req, res) => {
 bookingsRouter.get('/:id', async (req, res) => {
   const { id } = validate(bookingIdParams, req.params);
   res.json(await getBookingWithHistory(id));
+});
+
+bookingsRouter.post('/:id/assign', async (req, res) => {
+  const { id } = validate(bookingIdParams, req.params);
+  res.json(await assignAmbulance(id));
+});
+
+bookingsRouter.patch('/:id/status', async (req, res) => {
+  const { id } = validate(bookingIdParams, req.params);
+  const { status } = validate(changeStatusBody, req.body);
+  res.json(await changeBookingStatus(id, status));
 });
