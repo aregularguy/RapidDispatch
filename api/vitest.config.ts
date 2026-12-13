@@ -11,7 +11,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['src/**/*.test.ts'],
-          exclude: ['src/**/*.int.test.ts', 'node_modules/**', 'dist/**'],
+          exclude: ['src/**/*.int.test.ts', 'src/**/*.localstack.test.ts', 'node_modules/**', 'dist/**'],
         },
       },
       {
@@ -24,6 +24,15 @@ export default defineConfig({
           globalSetup: ['src/test/global-setup.ts'],
           // Test files share one database, so run them one after another.
           fileParallelism: false,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // Talks to LocalStack's SQS; run on demand with `npm run test:sqs`.
+          name: 'localstack',
+          include: ['src/**/*.localstack.test.ts'],
+          testTimeout: 30_000,
         },
       },
     ],

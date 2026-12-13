@@ -46,7 +46,15 @@ db/        pool, withTransaction, seed.
 - For a rule from the brief or a reported bug: write the failing test first, see it fail, then fix.
 - Cover the failure paths: 400 per bad field, 404, every rejected status move (409), no ambulance free,
   and simultaneous assigns.
-- Integration tests use the in-memory queue and assert on the events it received.
+- Integration tests pass `createApp({ publisher: new InMemoryQueue() })` and assert on `queue.published`.
+- SQS round-trip tests are `*.localstack.test.ts` and run only with `npm run test:sqs`.
+
+## Queue
+
+- `QUEUE_DRIVER=sqs`: the API publishes to SQS (LocalStack in Docker) and `npm run consumer` is a
+  separate process. `QUEUE_DRIVER=memory`: the API runs the SMS handler itself.
+- Services publish through `BookingEvents.emit()` after the transaction commits. A publish failure is
+  logged, never turned into an HTTP error.
 
 ## Imports
 

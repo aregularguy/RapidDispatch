@@ -1,10 +1,11 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { InMemoryQueue } from '../queue/memory.js';
 import type { BookingStatus } from '../domain/status.js';
 import { closeDb, getAmbulanceRow, insertAmbulance, insertBooking, resetDb } from '../test/db.js';
 
-const app = createApp();
+const app = createApp({ publisher: new InMemoryQueue() });
 
 const PICKUP = { lat: 17.4483, lng: 78.3915 }; // where insertBooking() puts the patient
 const BASE = { lat: 17.4401, lng: 78.3489 }; // where the ambulance starts

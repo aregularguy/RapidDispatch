@@ -16,10 +16,11 @@
     "typecheck": "tsc --noEmit",
     "migrate": "node-pg-migrate -m migrations --envPath .env",
     "seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
-    "test": "vitest run",
+    "test": "vitest run --project unit --project integration",
     "test:watch": "vitest",
     "test:unit": "vitest run --project unit",
-    "test:int": "vitest run --project integration"
+    "test:int": "vitest run --project integration",
+    "test:sqs": "vitest run --project localstack"
   },
   "dependencies": {
     "@aws-sdk/client-sqs": "^3.1189.0",

@@ -1,9 +1,10 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { InMemoryQueue } from '../queue/memory.js';
 import { closeDb, getAmbulanceRow, insertAmbulance, insertBooking, resetDb } from '../test/db.js';
 
-const app = createApp();
+const app = createApp({ publisher: new InMemoryQueue() });
 
 // insertBooking() puts the pickup in Madhapur (17.4483, 78.3915).
 const NEAR = { lat: 17.4501, lng: 78.393 }; // ~0.25 km away

@@ -1,4 +1,5 @@
 import { withTransaction } from '../db/tx.js';
+import type { BookingEvents } from '../events/booking-events.js';
 import { isUniqueViolation } from '../db/errors.js';
 import { rankAmbulances } from '../domain/dispatch.js';
 import type { AmbulanceType, Priority } from '../domain/dispatch.js';
@@ -21,8 +22,10 @@ const NO_AMBULANCE = 'No ambulance is available';
  *    transaction is claiming the same ambulance, Postgres makes this UPDATE wait for it and then
  *    re-checks the condition, which is now false. Zero rows back means "taken", so we try the next.
  * 3. The bookings_one_active_per_ambulance unique index is the last line of defence.
+ *
+ * After the commit (never inside the transaction) it publishes booking.assigned.
  */
-export async function assignAmbulance(bookingId: string): Promise<Booking> {
+export async function assignAmbulance(bookingId: string, events: BookingEvents): Promise<Booking> {
   await withTransaction(async (client) => {
     const locked = await client.query<{
       status: BookingStatus;
@@ -83,5 +86,7 @@ export async function assignAmbulance(bookingId: string): Promise<Booking> {
 
   const assigned = await findBooking(bookingId);
   if (!assigned) throw new Error(`Booking ${bookingId} vanished after assignment`);
+
+  await events.emit('booking.assigned', assigned);
   return assigned;
 }

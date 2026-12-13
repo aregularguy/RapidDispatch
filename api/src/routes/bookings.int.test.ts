@@ -1,9 +1,10 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { InMemoryQueue } from '../queue/memory.js';
 import { closeDb, insertAmbulance, insertBooking, resetDb } from '../test/db.js';
 
-const app = createApp();
+const app = createApp({ publisher: new InMemoryQueue() });
 
 const validBooking = {
   patientName: 'Asha Rao',

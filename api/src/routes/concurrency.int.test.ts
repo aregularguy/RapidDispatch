@@ -6,10 +6,11 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { InMemoryQueue } from '../queue/memory.js';
 import { pool } from '../db/pool.js';
 import { activeBookingsPerAmbulance, closeDb, getAmbulanceRow, insertAmbulance, insertBooking, resetDb } from '../test/db.js';
 
-const app = createApp();
+const app = createApp({ publisher: new InMemoryQueue() });
 const assign = (id: string) => request(app).post(`/bookings/${id}/assign`);
 
 beforeEach(resetDb);

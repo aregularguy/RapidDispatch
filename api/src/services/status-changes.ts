@@ -1,4 +1,5 @@
 import { withTransaction } from '../db/tx.js';
+import type { BookingEvents } from '../events/booking-events.js';
 import { allowedNext, canTransition } from '../domain/status.js';
 import type { BookingStatus } from '../domain/status.js';
 import { HttpError } from '../http/errors.js';
@@ -10,8 +11,13 @@ import type { Booking } from './bookings.js';
  * Side effects, in the same transaction:
  * - at_pickup: the ambulance is now where the patient is, so its location becomes the pickup point.
  * - completed / cancelled: the ambulance (if any) becomes available again.
+ * After the commit, a completed trip publishes booking.completed.
  */
-export async function changeBookingStatus(bookingId: string, to: BookingStatus): Promise<Booking> {
+export async function changeBookingStatus(
+  bookingId: string,
+  to: BookingStatus,
+  events: BookingEvents,
+): Promise<Booking> {
   await withTransaction(async (client) => {
     const locked = await client.query<{
       status: BookingStatus;
@@ -56,5 +62,7 @@ export async function changeBookingStatus(bookingId: string, to: BookingStatus):
 
   const updated = await findBooking(bookingId);
   if (!updated) throw new Error(`Booking ${bookingId} vanished after a status change`);
+
+  if (to === 'completed') await events.emit('booking.completed', updated);
   return updated;
 }

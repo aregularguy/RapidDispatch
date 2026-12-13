@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import type { BookingEvents } from '../events/booking-events.js';
 import { validate } from '../http/validate.js';
 import { BOOKING_STATUSES } from '../domain/status.js';
 import { assignAmbulance } from '../services/assignments.js';
@@ -67,31 +68,35 @@ const changeStatusBody = z.object(
   { error: 'Body must be JSON like { "status": "en_route" }' },
 );
 
-export const bookingsRouter = Router();
+export function createBookingsRouter(events: BookingEvents) {
+  const router = Router();
 
-bookingsRouter.post('/', async (req, res) => {
-  const input = validate(createBookingBody, req.body);
-  const booking = await createBooking(input);
-  res.status(201).location(`/bookings/${booking.id}`).json(booking);
-});
+  router.post('/', async (req, res) => {
+    const input = validate(createBookingBody, req.body);
+    const booking = await createBooking(input);
+    res.status(201).location(`/bookings/${booking.id}`).json(booking);
+  });
 
-bookingsRouter.get('/', async (req, res) => {
-  const query = validate(listBookingsQuery, req.query);
-  res.json(await listBookings({ statuses: query.status, priority: query.priority, page: query.page, limit: query.limit }));
-});
+  router.get('/', async (req, res) => {
+    const query = validate(listBookingsQuery, req.query);
+    res.json(await listBookings({ statuses: query.status, priority: query.priority, page: query.page, limit: query.limit }));
+  });
 
-bookingsRouter.get('/:id', async (req, res) => {
-  const { id } = validate(bookingIdParams, req.params);
-  res.json(await getBookingWithHistory(id));
-});
+  router.get('/:id', async (req, res) => {
+    const { id } = validate(bookingIdParams, req.params);
+    res.json(await getBookingWithHistory(id));
+  });
 
-bookingsRouter.post('/:id/assign', async (req, res) => {
-  const { id } = validate(bookingIdParams, req.params);
-  res.json(await assignAmbulance(id));
-});
+  router.post('/:id/assign', async (req, res) => {
+    const { id } = validate(bookingIdParams, req.params);
+    res.json(await assignAmbulance(id, events));
+  });
 
-bookingsRouter.patch('/:id/status', async (req, res) => {
-  const { id } = validate(bookingIdParams, req.params);
-  const { status } = validate(changeStatusBody, req.body);
-  res.json(await changeBookingStatus(id, status));
-});
+  router.patch('/:id/status', async (req, res) => {
+    const { id } = validate(bookingIdParams, req.params);
+    const { status } = validate(changeStatusBody, req.body);
+    res.json(await changeBookingStatus(id, status, events));
+  });
+
+  return router;
+}
