@@ -10,19 +10,25 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "consumer": "tsx --env-file-if-exists=.env src/consumer.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "start:consumer": "node dist/consumer.js",
     "typecheck": "tsc --noEmit",
     "migrate": "node-pg-migrate -m migrations --envPath .env",
     "seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run --project unit --project integration",
+    "test:watch": "vitest",
+    "test:unit": "vitest run --project unit",
+    "test:int": "vitest run --project integration",
+    "test:sqs": "vitest run --project localstack",
+    "migrate:deploy": "node-pg-migrate -m migrations up",
+    "seed:deploy": "node dist/db/seed.js"
   },
   "dependencies": {
     "@aws-sdk/client-sqs": "^3.1189.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
@@ -31,7 +37,6 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
-    "node-pg-migrate": "^9.0.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

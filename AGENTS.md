@@ -17,8 +17,13 @@ Folder-specific rules: `api/AGENTS.md` (backend) and `web/AGENTS.md` (frontend).
 
 ## Commands
 
-- Infra, from the root: `docker compose up -d db localstack`, `docker compose ps`
-- From `api/`: `npm run dev`, `npm run consumer`, `npm run typecheck`, `npm test`,
+- Whole app in Docker, from the root: `docker compose up --build`, then http://localhost:3000
+  (db, localstack, a one-shot migrate+seed, api, consumer, web). Host ports: `DB_PORT`, `LOCALSTACK_PORT`,
+  `API_PORT`, `WEB_PORT`.
+- Infra only, for local dev: `docker compose up -d db localstack`, `docker compose ps`
+- From `api/`: `npm run dev`, `npm run consumer`, `npm run typecheck`, `npm test` (unit + integration;
+  integration needs the db container), `npm run test:unit`, `npm run test:int`, `npm run test:sqs`
+  (needs the localstack container),
   `npm run migrate up`, `npm run seed`
 - From `web/`: `npm run dev`, `npm run build`, `npx tsc --noEmit`
 
@@ -40,9 +45,14 @@ Folder-specific rules: `api/AGENTS.md` (backend) and `web/AGENTS.md` (frontend).
 ## Conventions
 
 - No `any`. TypeScript strict on both sides.
-- Do not add an npm dependency without asking.
+- Do not add an npm dependency without asking. Lockfiles must install with plain `npm ci` (Docker and CI do);
+  `api/.npmrc` and `web/.npmrc` keep `legacy-peer-deps=false`.
+- Never run `npm ci` (even `--dry-run`) in a folder whose dev server is running: it deletes `node_modules`.
 - API errors are `{ "error": "<message>", "details"?: ... }`: validation 400, missing 404, bad move 409.
 - If an API response shape changes, update `web/src/types/api.ts` in the same change.
+- Every booking in the API carries `allowedNext` (from the transition table). The web draws its buttons
+  from it, so status rules exist only in `api/src/domain/status.ts`.
+- The web calls `/api/*`; `web/next.config.ts` rewrites that to `API_URL` (default `http://localhost:4000`).
 
 ## Working agreement
 
